@@ -14,12 +14,17 @@ public class CharacterStats
     [BsonElement("strength")] public int Strength { get; set; } = 10;
     [BsonElement("speed")] public int Speed { get; set; } = 10;
     [BsonElement("has_hamon")] public bool HasHamon { get; set; }
+    
 }
 
 public class Character
 {
     [BsonId, BsonRepresentation(BsonType.ObjectId)]
     public string Id { get; set; } = null!;
+    
+    [BsonElement("age")] public int Age { get; set; } = 0;
+    
+    [BsonElement("stage")] public string Stage { get; set; } = "childhood"; 
 
     [BsonElement("name")] public string Name { get; set; } = null!;
     [BsonElement("gender")] public string Gender { get; set; } = "male";
@@ -34,6 +39,8 @@ public class Character
     [BsonElement("is_alive")] public bool IsAlive { get; set; } = true;
     [BsonElement("vampire_revealed")] public bool VampireRevealed { get; set; }
     [BsonElement("wish")] public string? Wish { get; set; }
-    [BsonElement("progress")] public int Progress { get; set; }
+    [BsonElement("prog  ress")] public int Progress { get; set; }
     [BsonElement("rest_bonus")] public bool RestBonus { get; set; }
+    
+
 }

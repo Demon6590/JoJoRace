@@ -7,7 +7,6 @@ namespace JoJoRace.Application.Services;
 public class CharacterFactory
 {
     private readonly MongoContext _ctx;
-
     public CharacterFactory(MongoContext ctx) => _ctx = ctx;
 
     public async Task<Character> CreatePlayerAsync(string name, string gender, string birthPlace)
@@ -17,12 +16,9 @@ public class CharacterFactory
 
         var c = new Character
         {
-            Name = name,
-            Gender = gender,
-            BirthPlace = birthPlace,
-            Race = race,
-            Motivation = motivation,
-            IsPlayer = true
+            Name = name, Gender = gender, BirthPlace = birthPlace,
+            Race = race, Motivation = motivation, IsPlayer = true,
+            Age = 0, Stage = "childhood"
         };
         await _ctx.Characters.InsertOneAsync(c);
         return c;
@@ -30,18 +26,16 @@ public class CharacterFactory
 
     public async Task<Character> CreateNpcAsync()
     {
-        var name = await RandomPoolValueAsync(_ctx.Names);
+        var first = await RandomPoolValueAsync(_ctx.FirstNames);
+        var last = await RandomPoolValueAsync(_ctx.LastNames);
         var motivation = await RandomPoolValueAsync(_ctx.Motivations);
-        var place = await RandomPoolValueAsync(_ctx.BirthPlaces);
         var race = Random.Shared.Next(2) == 0 ? RaceType.Human : RaceType.Vampire;
 
         var c = new Character
         {
-            Name = name,
-            BirthPlace = place,
-            Race = race,
-            Motivation = motivation,
-            IsPlayer = false
+            Name = $"{first} {last}", Race = race,
+            Motivation = motivation, IsPlayer = false,
+            Age = 18, Stage = "adult"
         };
         await _ctx.Characters.InsertOneAsync(c);
         return c;

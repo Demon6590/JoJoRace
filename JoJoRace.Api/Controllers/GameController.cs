@@ -7,7 +7,7 @@ using MongoDB.Driver;
 namespace JoJoRace.Api.Controllers;
 
 public record NewGameRequest(string Name, string Gender, string BirthPlace);
-public record BattleResolveRequest(string Choice);
+public record ApplyEventRequest(string EventId, int ChoiceId);
 public record SetWishRequest(string? WishId, string? CustomText);
 
 [ApiController]
@@ -27,19 +27,18 @@ public class GameController : ControllerBase
         MongoContext ctx, GameEngine engine, CharacterFactory factory,
         FinalBattleService final, WishService wish, EpilogueService epilogue)
     {
-        _ctx = ctx;
-        _engine = engine;
-        _factory = factory;
-        _final = final;
-        _wish = wish;
-        _epilogue = epilogue;
+        _ctx = ctx; _engine = engine; _factory = factory;
+        _final = final; _wish = wish; _epilogue = epilogue;
     }
 
     [HttpPost("new")]
     public async Task<IActionResult> NewGame([FromBody] NewGameRequest req)
     {
+        if (string.IsNullOrWhiteSpace(req.Name))
+            return BadRequest("Имя не может быть пустым");
+
         var player = await _factory.CreatePlayerAsync(req.Name, req.Gender, req.BirthPlace);
-        var game = new GameState { PlayerId = player.Id, Age = 17, Phase = "life", Status = "life" };
+        var game = new GameState { PlayerId = player.Id, Phase = "life", Status = "life" };
         await _ctx.Games.InsertOneAsync(game);
         return Ok(new { gameId = game.Id, playerId = player.Id });
     }
@@ -64,7 +63,7 @@ public class GameController : ControllerBase
             {
                 player.Id, player.Name, player.Race, player.Motivation,
                 player.BirthPlace, player.Stats, player.IsAlive,
-                player.Progress, standName
+                player.Progress, player.Age, player.Stage, standName
             }
         });
     }
@@ -82,17 +81,25 @@ public class GameController : ControllerBase
         Ok(await _engine.ProcessPhaseAsync(gameId));
 
     [HttpGet("{gameId}/event/random")]
-    public async Task<IActionResult> RandomEvent(string gameId, [FromQuery] string phase = "day") =>
-        Ok(await _engine.DrawEventAsync(phase));
+    public async Task<IActionResult> RandomEvent(string gameId, [FromQuery] string phase = "day")
+    {
+        var game = await _ctx.Games.Find(g => g.Id == gameId).FirstAsync();
+        var player = await _ctx.Characters.Find(c => c.Id == game.PlayerId).FirstAsync();
+        return Ok(await _engine.DrawEventAsync(player, phase));
+    }
 
     [HttpPost("{gameId}/event/apply")]
     public async Task<IActionResult> ApplyEvent(string gameId, [FromBody] ApplyEventRequest req)
     {
         var game = await _ctx.Games.Find(g => g.Id == gameId).FirstAsync();
         var player = await _ctx.Characters.Find(c => c.Id == game.PlayerId).FirstAsync();
-        var ev = await _ctx.Events.Find(e => e.Id == req.EventId).FirstAsync();
-        var choice = ev.Choices.FirstOrDefault(c => c.Id == req.ChoiceId);
+        var ev = await _ctx.EventsChildhood.Find(e => e.Id == req.EventId).FirstOrDefaultAsync()
+              ?? await _ctx.EventsTeenager.Find(e => e.Id == req.EventId).FirstOrDefaultAsync()
+              ?? await _ctx.EventsMain.Find(e => e.Id == req.EventId).FirstOrDefaultAsync()
+              ?? await _ctx.EventsRacer.Find(e => e.Id == req.EventId).FirstOrDefaultAsync()
+              ?? await _ctx.EventsFinale.Find(e => e.Id == req.EventId).FirstOrDefaultAsync();
 
+        var choice = ev?.Choices.FirstOrDefault(c => c.Id == req.ChoiceId);
         if (choice == null) return BadRequest("Выбор не найден");
 
         _applier.Apply(player, choice);
@@ -169,6 +176,11 @@ public class GameController : ControllerBase
     [HttpGet("{gameId}/epilogue")]
     public async Task<IActionResult> Epilogue(string gameId) =>
         Ok(await _epilogue.BuildAsync(gameId));
-}
 
-public record ApplyEventRequest(string EventId, int ChoiceId);
+    [HttpGet("{gameId}/calm")]
+    public async Task<IActionResult> Calm(string gameId, [FromQuery] string phase = "day")
+    {
+        var text = await _engine.GetCalmMomentAsync(phase);
+        return Ok(new { text });
+    }
+}

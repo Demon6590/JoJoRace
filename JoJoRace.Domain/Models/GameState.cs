@@ -19,7 +19,6 @@ public class GameState
     [BsonElement("day")] public int Day { get; set; } = 1;
     [BsonElement("phase")] public string Phase { get; set; } = "dawn";
     [BsonElement("status")] public string Status { get; set; } = "life";
-    [BsonElement("age")] public int Age { get; set; } = 17;
     [BsonElement("invited")] public bool Invited { get; set; }
     [BsonElement("pending_attack")] public PendingAttack? PendingAttack { get; set; }
     [BsonElement("created_at")] public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
