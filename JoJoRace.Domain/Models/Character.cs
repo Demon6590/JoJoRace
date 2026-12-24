@@ -39,8 +39,15 @@ public class Character
     [BsonElement("is_alive")] public bool IsAlive { get; set; } = true;
     [BsonElement("vampire_revealed")] public bool VampireRevealed { get; set; }
     [BsonElement("wish")] public string? Wish { get; set; }
-    [BsonElement("prog  ress")] public int Progress { get; set; }
+    [BsonElement("progress")] public int Progress { get; set; }
     [BsonElement("rest_bonus")] public bool RestBonus { get; set; }
-    
+    [BsonElement("caution")] public int Caution { get; set; }
+    [BsonElement("alert")] public int Alert { get; set; }
+
+    [BsonElement("stand_pending")] public bool StandPending { get; set; }
+    [BsonElement("hamon_learn")] public bool HamonLearn { get; set; }
+
+
+
 
 }

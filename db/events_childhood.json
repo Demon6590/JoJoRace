@@ -1,3 +1,89 @@
-﻿{"description":"Вы делаете первые шаги. Мать улыбается и протягивает руки.","phase":"day","weight":1,"choices":[{"id":1,"text":"Сделать шаг к матери","outcomeText":"Вы падаете, но мама подхватывает вас. Тёплое воспоминание остаётся на всю жизнь.","effects":[{"type":"StatChange","targetKey":"Strength","value":1}]},{"id":2,"text":"Сесть и заплакать","outcomeText":"Мать берёт вас на руки. Вы чувствуете себя в безопасности.","effects":[{"type":"HiddenParamChange","targetKey":"Caution","value":1}]}]}
-{"description":"Во дворе мальчишки играют в прятки. Вам интересно, что они делают.","phase":"day","weight":1,"choices":[{"id":1,"text":"Подойти и поиграть","outcomeText":"Вас принимают в игру. Вы учитесь быть среди других.","effects":[{"type":"StatChange","targetKey":"Speed","value":1}]},{"id":2,"text":"Наблюдать со стороны","outcomeText":"Вы замечаете, как они двигаются. Это учит вас терпению.","effects":[{"type":"HiddenParamChange","targetKey":"Caution","value":1}]}]}
-{"description":"Ночью вы видите странный сон: огромная стрела пронзает небо.","phase":"night","weight":1,"choices":[{"id":1,"text":"Запомнить сон","outcomeText":"Образ остаётся в памяти. Что-то шевельнулось внутри.","effects":[{"type":"HiddenParamChange","targetKey":"StandPending","value":1}]},{"id":2,"text":"Забыть","outcomeText":"Вы просыпаетесь и не помните ничего.","effects":[]}]}
+﻿[
+  {
+    "description": "Вы делаете первые шаги. Мать улыбается и протягивает руки.",
+    "phase": "day",
+    "weight": 1,
+    "choices": [
+      {
+        "id": 1,
+        "text": "Сделать шаг к матери",
+        "outcomeText": "Вы падаете, но мама подхватывает вас. Тёплое воспоминание остаётся на всю жизнь.",
+        "effects": [
+          {
+            "type": "StatChange",
+            "targetKey": "Strength",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "text": "Сесть и заплакать",
+        "outcomeText": "Мать берёт вас на руки. Вы чувствуете себя в безопасности.",
+        "effects": [
+          {
+            "type": "HiddenParamChange",
+            "targetKey": "Caution",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "Во дворе мальчишки играют в прятки. Вам интересно, что они делают.",
+    "phase": "day",
+    "weight": 1,
+    "choices": [
+      {
+        "id": 1,
+        "text": "Подойти и поиграть",
+        "outcomeText": "Вас принимают в игру. Вы учитесь быть среди других.",
+        "effects": [
+          {
+            "type": "StatChange",
+            "targetKey": "Speed",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "text": "Наблюдать со стороны",
+        "outcomeText": "Вы замечаете, как они двигаются. Это учит вас терпению.",
+        "effects": [
+          {
+            "type": "HiddenParamChange",
+            "targetKey": "Caution",
+            "value": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "Ночью вы видите странный сон: огромная стрела пронзает небо.",
+    "phase": "night",
+    "weight": 1,
+    "choices": [
+      {
+        "id": 1,
+        "text": "Запомнить сон",
+        "outcomeText": "Образ остаётся в памяти. Что-то шевельнулось внутри.",
+        "effects": [
+          {
+            "type": "HiddenParamChange",
+            "targetKey": "StandPending",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "text": "Забыть",
+        "outcomeText": "Вы просыпаетесь и не помните ничего.",
+        "effects": []
+      }
+    ]
+  }
+]

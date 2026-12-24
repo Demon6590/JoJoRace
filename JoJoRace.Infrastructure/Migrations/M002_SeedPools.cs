@@ -10,7 +10,7 @@ public class M002_SeedPools : IMigration
 
     public async Task UpAsync(MongoContext ctx)
     {
-        if (await ctx.Names.CountDocumentsAsync(FilterDefinition<PoolItem>.Empty) == 0)
+        if (await ctx.FirstNames.CountDocumentsAsync(FilterDefinition<PoolItem>.Empty) == 0)
         {
             var names = new[]
             {
@@ -19,7 +19,7 @@ public class M002_SeedPools : IMigration
                 "Польнарефф", "Игги", "Дьяволо", "Пуччи", "Валентайн", "Кире",
                 "Дио", "Цезарь", "Лиза", "Сузи", "Эрина", "Тонпети", "Ризе"
             };
-            await ctx.Names.InsertManyAsync(names.Select(n => new PoolItem { Value = n }));
+            await ctx.FirstNames.InsertManyAsync(names.Select(n => new PoolItem { Value = n }));
         }
 
         if (await ctx.Motivations.CountDocumentsAsync(FilterDefinition<PoolItem>.Empty) == 0)
@@ -41,18 +41,6 @@ public class M002_SeedPools : IMigration
             };
             await ctx.Motivations.InsertManyAsync(motivations.Select(m => new PoolItem { Value = m }));
         }
-
-        if (await ctx.BirthPlaces.CountDocumentsAsync(FilterDefinition<PoolItem>.Empty) == 0)
-        {
-            var places = new[]
-            {
-                "Лондон, Англия", "Ливерпуль, Англия", "Нью-Йорк, США",
-                "Неаполь, Италия", "Венеция, Италия", "Каир, Египет",
-                "Москва, Россия", "Токио, Япония", "Морио, Япония",
-                "Рио-де-Жанейро, Бразилия", "Сидней, Австралия",
-                "Мадрид, Испания", "Париж, Франция", "Берлин, Германия"
-            };
-            await ctx.BirthPlaces.InsertManyAsync(places.Select(p => new PoolItem { Value = p }));
-        }
+        
     }
 }
