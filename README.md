@@ -92,6 +92,57 @@
 
 # Диаграмма компонентов
 
+```mermaid 
+flowchart TB
+    subgraph Presentation ["Слой представления (JoJoRace.Api)"]
+        direction LR
+        UI["Веб-интерфейс<br/>(index.html, styles.css)"]
+        JS["Клиентская логика<br/>(app.js, api.js, ui.js)"]
+        Controller["REST API контроллер<br/>(GameController)"]
+        Program["Точка входа и DI<br/>(Program.cs)"]
+        UI <--> JS
+        JS <-->|"HTTP / JSON"| Controller
+    end
+
+    subgraph Application ["Уровень приложения (JoJoRace.Application)"]
+        direction LR
+        BattleEngine["Движок боёв (BattleEngine)"]
+        CharacterFactory["Фабрика персонажей (CharacterFactory)"]
+        EpilogueService["Сервис эпилога (EpilogueService)"]
+        EventApplier["Обработчик событий (EventApplier)"]
+        FinalBattleService["Сервис финальной битвы (FinalBattleService)"]
+        GameEngine["Игровой движок (GameEngine)"]
+        WishService["Сервис желаний (WishService)"]
+    end
+
+    subgraph Domain ["Доменный уровень (JoJoRace.Domain)"]
+        direction LR
+        Battle["Битва (Battle)"]
+        CalmMoment["Спокойный момент (CalmMoment)"]
+        Character["Персонаж (Character)"]
+        EpilogueResult["Результат эпилога (EpilogueResult)"]
+        GameEvent["Игровое событие (GameEvent)"]
+        GameState["Состояние игры (GameState)"]
+        PoolItem["Элемент пула (PoolItem)"]
+        Stand["Стенд (Stand)"]
+        Wish["Желание (Wish)"]
+    end
+
+    subgraph Infrastructure ["Инфраструктурный уровень (JoJoRace.Infrastructure)"]
+        direction LR
+        MongoContext["Контекст БД (MongoContext)"]
+        MongoSettings["Настройки подключения (MongoSettings)"]
+        DB[("MongoDB<br/>(БД: jojo_game)")]
+        MongoContext <--> DB
+    end
+
+    Controller --> GameEngine
+    Application --> Domain
+    Infrastructure --> Domain
+    Program -.->|DI| Application
+    Program -.->|DI| Infrastructure
+
+```
 
 ## 🚀 Запуск проекта
 
