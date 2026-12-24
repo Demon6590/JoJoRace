@@ -19,8 +19,8 @@ public class WishService
             c.Wish = customText;
         else if (wishId != null)
         {
-            var w = await _ctx.Wishes.Find(x => x.Id == wishId).FirstAsync();
-            c.Wish = w?.Text;
+            var w = await _ctx.Wishes.Find(x => x.Id == wishId).FirstOrDefaultAsync();
+            c.Wish = w?.Text ?? "Желание не найдено";
         }
 
         await _ctx.Characters.ReplaceOneAsync(x => x.Id == c.Id, c);

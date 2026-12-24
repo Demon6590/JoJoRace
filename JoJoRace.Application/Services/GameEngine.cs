@@ -22,23 +22,36 @@ public class GameEngine
     public async Task<Character> GetCharacterAsync(string id) =>
         await _ctx.Characters.Find(c => c.Id == id).FirstAsync();
 
-    //Жизненный цикл 17→30
+    // ── Жизненный цикл 0 → 30 ──
     public async Task<GameState> AdvanceLifeYearAsync(string gameId)
     {
         var game = await GetGameAsync(gameId);
+        var player = await GetCharacterAsync(game.PlayerId);
+
         if (game.Status != "life") return game;
 
-        game.Age++;
-        double chance = game.Age >= 30 ? 1.0 : (game.Age - 17) * 0.08;
-        game.Invited = Random.Shared.NextDouble() < chance;
+        player.Age++;
 
-        if (game.Invited) game.Status = "race";
+        player.Stage = player.Age switch
+        {
+            < 7  => "childhood",
+            < 13 => "child",
+            < 18 => "teenager",
+            _    => "adult"
+        };
 
+        if (player.Age >= 18)
+        {
+            double chance = player.Age >= 30 ? 1.0 : (player.Age - 17) * 0.08;
+            game.Invited = Random.Shared.NextDouble() < chance;
+            if (game.Invited) game.Status = "race";
+        }
+
+        await _ctx.Characters.ReplaceOneAsync(c => c.Id == player.Id, player);
         await _ctx.Games.ReplaceOneAsync(g => g.Id == game.Id, game);
         return game;
     }
 
-    //Старт гонки: 1 игрок + 7 NPC
     public async Task<GameState> StartRaceAsync(string gameId)
     {
         var game = await GetGameAsync(gameId);
@@ -55,7 +68,6 @@ public class GameEngine
         return game;
     }
 
-    //Обработка фазы
     public async Task<GameState> ProcessPhaseAsync(string gameId)
     {
         var game = await GetGameAsync(gameId);
@@ -76,9 +88,7 @@ public class GameEngine
             case "night":
             {
                 var aliveNpcs = await _ctx.Characters
-                    .Find(c => game.ParticipantIds.Contains(c.Id)
-                            && c.Id != game.PlayerId
-                            && c.IsAlive)
+                    .Find(c => game.ParticipantIds.Contains(c.Id) && c.Id != game.PlayerId && c.IsAlive)
                     .ToListAsync();
 
                 double attackChance = player.VampireRevealed ? 0.55 : 0.35;
@@ -107,24 +117,39 @@ public class GameEngine
         await _ctx.Games.ReplaceOneAsync(g => g.Id == game.Id, game);
         return game;
     }
-
-    public async Task<GameEvent?> DrawEventAsync(string phase)
+public async Task<GameEvent?> DrawEventAsync(Character player, string phase)
     {
         var filter = Builders<GameEvent>.Filter.Eq(e => e.Phase, phase);
-        return await _ctx.Events.Aggregate().Match(filter).Sample(1).FirstOrDefaultAsync();
+
+        IMongoCollection<GameEvent> col = player.Stage switch
+        {
+            "childhood" => _ctx.EventsChildhood,
+            "child" => _ctx.EventsTeenager,
+            "teenager" => _ctx.EventsTeenager,
+            "adult" => _ctx.EventsMain,
+            _ => _ctx.EventsRacer
+        };
+
+        return await col.Aggregate().Match(filter).Sample(1).FirstOrDefaultAsync();
     }
 
-    // Дуэль (для ночного нападения и финала)
+    public async Task<string> GetCalmMomentAsync(string phase)
+    {
+        var filter = Builders<CalmMoment>.Filter.Eq(c => c.Phase, phase);
+        var moment = await _ctx.CalmMoments.Aggregate().Match(filter).Sample(1).FirstOrDefaultAsync();
+        return moment?.Text ?? "Тихий момент. Вы просто дышите.";
+    }
+
     public async Task<Character> ResolveDuelAsync(Character a, Character b)
     {
-        var standA = a.StandId == null ? null : await _ctx.Stands.Find(s => s.Id == a.StandId).FirstAsync();
-        var standB = b.StandId == null ? null : await _ctx.Stands.Find(s => s.Id == b.StandId).FirstAsync();
+        var standA = a.StandId == null ? null : await _ctx.Stands.Find(s => s.Id == a.StandId).FirstOrDefaultAsync();
+        var standB = b.StandId == null ? null : await _ctx.Stands.Find(s => s.Id == b.StandId).FirstOrDefaultAsync();
 
         int rounds = 0;
         while (a.IsAlive && b.IsAlive && rounds < 10)
         {
-            var actA = RandomAction();
-            var actB = RandomAction();
+            var actA = (BattleAction)Random.Shared.Next(3);
+            var actB = (BattleAction)Random.Shared.Next(3);
             bool useStandA = standA != null && Random.Shared.NextDouble() < 0.4;
             _battle.Resolve(a, b, actA, actB, useStandA, standA, standB);
             rounds++;
@@ -133,7 +158,10 @@ public class GameEngine
         Character winner;
         if (!a.IsAlive) winner = b;
         else if (!b.IsAlive) winner = a;
-        else winner = a.Stats.Health >= b.Stats.Health ? a : b;
+        else if (a.Stats.Health != b.Stats.Health)
+            winner = a.Stats.Health > b.Stats.Health ? a : b;
+        else
+            winner = Random.Shared.Next(2) == 0 ? a : b;
 
         await _ctx.Characters.ReplaceOneAsync(c => c.Id == a.Id, a);
         await _ctx.Characters.ReplaceOneAsync(c => c.Id == b.Id, b);
@@ -141,9 +169,5 @@ public class GameEngine
     }
 
     public async Task<int> AliveCountAsync(GameState game) =>
-        (int)await _ctx.Characters.CountDocumentsAsync(
-            c => game.ParticipantIds.Contains(c.Id) && c.IsAlive);
-
-    private static BattleAction RandomAction() =>
-        (BattleAction)Random.Shared.Next(3);
+        (int)await _ctx.Characters.CountDocumentsAsync(c => game.ParticipantIds.Contains(c.Id) && c.IsAlive);
 }

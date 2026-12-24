@@ -28,8 +28,11 @@ public class FinalBattleService
             .Find(c => game.ParticipantIds.Contains(c.Id) && c.IsAlive)
             .ToListAsync();
 
-        if (alive.Count <= 1)
-            return new FinalBattleResult { WinnerId = alive.FirstOrDefault()?.Id };
+        if (alive.Count == 0)
+            return new FinalBattleResult { WinnerId = null };
+
+        if (alive.Count == 1)
+            return new FinalBattleResult { WinnerId = alive[0].Id };
 
         string? byeId = null;
         if (alive.Count % 2 == 1)
@@ -45,10 +48,7 @@ public class FinalBattleService
             winners.Add(await _ctx.Characters.Find(c => c.Id == byeId).FirstAsync());
 
         for (int i = 0; i < alive.Count; i += 2)
-        {
-            var winner = await _engine.ResolveDuelAsync(alive[i], alive[i + 1]);
-            winners.Add(winner);
-        }
+            winners.Add(await _engine.ResolveDuelAsync(alive[i], alive[i + 1]));
 
         if (winners.Count > 1)
         {
@@ -70,9 +70,7 @@ public class FinalBattleService
 
     private async Task PersistAliveAsync(GameState game, List<string> aliveIds)
     {
-        var all = await _ctx.Characters
-            .Find(c => game.ParticipantIds.Contains(c.Id))
-            .ToListAsync();
+        var all = await _ctx.Characters.Find(c => game.ParticipantIds.Contains(c.Id)).ToListAsync();
         foreach (var c in all)
         {
             c.IsAlive = aliveIds.Contains(c.Id);

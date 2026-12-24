@@ -13,9 +13,6 @@ public class EventApplier
                 case "StatChange":
                     ApplyStat(character, effect.TargetKey, effect.Value);
                     break;
-                case "AddItem":
-                    // предметы пока не храним — заглушка
-                    break;
                 case "HiddenParamChange":
                     ApplyHidden(character, effect.TargetKey, effect.Value);
                     break;
@@ -34,6 +31,12 @@ public class EventApplier
             case "Stamina":
                 c.Stats.Stamina = Math.Clamp(c.Stats.Stamina + value, 0, c.Stats.MaxStamina);
                 break;
+            case "Strength":
+                c.Stats.Strength = Math.Clamp(c.Stats.Strength + value, 0, 99);
+                break;
+            case "Speed":
+                c.Stats.Speed = Math.Clamp(c.Stats.Speed + value, 0, 99);
+                break;
             case "Progress":
                 c.Progress += value;
                 break;
@@ -45,11 +48,20 @@ public class EventApplier
         switch (key)
         {
             case "Caution":
+                c.Caution += value;
+                break;
+            case "Alert":
+                c.Alert += value;
                 break;
             case "RestBonus":
                 c.RestBonus = value > 0;
                 break;
             case "StandPending":
+                c.StandPending = value > 0;
+                break;
+            case "HamonLearn":
+                c.HamonLearn = value > 0;
+                c.Stats.HasHamon = true;
                 break;
             case "VampireRevealChance":
                 if (value > 0 && Random.Shared.NextDouble() < 0.3)
