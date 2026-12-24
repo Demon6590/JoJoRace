@@ -1,4 +1,19 @@
 ﻿services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jojo-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      MongoSettings__ConnectionString: mongodb://mongo:27017
+      MongoSettings__DatabaseName: jojo_game
+    depends_on:
+      - mongo
+
   mongo:
     image: mongo:7
     container_name: jojo-mongo
