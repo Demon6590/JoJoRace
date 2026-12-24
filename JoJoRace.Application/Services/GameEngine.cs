@@ -52,26 +52,37 @@ public class GameEngine
         return game;
     }
 
+    // ── Старт гонки ──
     public async Task<GameState> StartRaceAsync(string gameId)
     {
         var game = await GetGameAsync(gameId);
-        var npcs = new List<Character>();
-        for (int i = 0; i < 7; i++) npcs.Add(await _factory.CreateNpcAsync());
 
-        game.ParticipantIds = new List<string> { game.PlayerId };
-        game.ParticipantIds.AddRange(npcs.Select(n => n.Id));
+        if (game.ParticipantIds.Count == 0)
+        {
+            var npcs = new List<Character>();
+            for (int i = 0; i < 7; i++) npcs.Add(await _factory.CreateNpcAsync());
+
+            game.ParticipantIds = new List<string> { game.PlayerId };
+            game.ParticipantIds.AddRange(npcs.Select(n => n.Id));
+        }
+
         game.Day = 1;
         game.Phase = "dawn";
         game.Status = "race";
+        game.PendingAttack = null;
 
         await _ctx.Games.ReplaceOneAsync(g => g.Id == game.Id, game);
         return game;
     }
 
+    // ── Обработка фазы ──
     public async Task<GameState> ProcessPhaseAsync(string gameId)
     {
         var game = await GetGameAsync(gameId);
         var player = await GetCharacterAsync(game.PlayerId);
+
+        if (game.Status != "race")
+            return game;
 
         switch (game.Phase)
         {
@@ -107,17 +118,20 @@ public class GameEngine
 
                 game.Day++;
                 game.Phase = "dawn";
+
                 if (game.Day > 80 || await AliveCountAsync(game) <= 1)
                     game.Status = "finished";
+
                 break;
             }
         }
-
         await _ctx.Characters.ReplaceOneAsync(c => c.Id == player.Id, player);
         await _ctx.Games.ReplaceOneAsync(g => g.Id == game.Id, game);
         return game;
     }
-public async Task<GameEvent?> DrawEventAsync(Character player, string phase)
+
+    // ── Случайное событие по стадии ──
+    public async Task<GameEvent?> DrawEventAsync(Character player, string phase)
     {
         var filter = Builders<GameEvent>.Filter.Eq(e => e.Phase, phase);
 
@@ -140,6 +154,7 @@ public async Task<GameEvent?> DrawEventAsync(Character player, string phase)
         return moment?.Text ?? "Тихий момент. Вы просто дышите.";
     }
 
+    // ── Дуэль ──
     public async Task<Character> ResolveDuelAsync(Character a, Character b)
     {
         var standA = a.StandId == null ? null : await _ctx.Stands.Find(s => s.Id == a.StandId).FirstOrDefaultAsync();
